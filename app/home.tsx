@@ -1,65 +1,104 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import Scarf from "./scarf";
-import ScarfVideo from "./scarf-video";
-import ScarfFrames from "./scarf-frames";
-
-import { CartDrawer, CollectionCarousel, ProductView } from "./shop";
-import { products } from "./products";
-import type { Product } from "./products";
+import { CartDrawer, CollectionCarousel } from "./shop";
+import { productUrl } from "./products";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SiteHeader, SiteFooter } from "./site-header";
 
-export default function Home({ animationSource, frameCount }: { animationSource?: string; frameCount?: number }){
-  const [selectedProduct,setSelectedProduct]=useState<Product|null>(null);
-  const [cartOpen,setCartOpen]=useState(false);
-  const sequence=useRef<HTMLElement>(null);
-  const progress=useRef(0);
+const slides = [
+  {src:"/campaign/scarf-back.jpg", alt:"Back view of a red scarf with a lace border", label:"Red scarf"},
+  {src:"/campaign/brown-drape.jpg", alt:"Draped neckline and gathered waist of a chocolate brown top", label:"Brown top"},
+  {src:"/campaign/zebra-drape.jpg", alt:"A flowing black and white zebra print abaya", label:"Zebra print abaya"},
+];
+
+const slideDuration = 5000;
+
+function CampaignHero({cartOpen}:{cartOpen:boolean}){
+  const rail=useRef<HTMLDivElement>(null);
+  const touchStart=useRef<{x:number;y:number}|null>(null);
+  const [active,setActive]=useState(0);
+
   useEffect(()=>{
-    const el=sequence.current;
-    if(!el)return;
-    let frame=0;
-    const update=()=>{
-      const bounds=el.getBoundingClientRect();
-      const p=Math.max(0,Math.min(1,-bounds.top/(el.offsetHeight-window.innerHeight)));
-      progress.current=p;
-      el.dataset.revealed=String(p>.57);
-      el.style.setProperty("--progress",String(p));
-      el.style.setProperty("--reveal",String(Math.max(0,Math.min(1,(p-.58)/.19))));
-      el.style.setProperty("--intro",String(1-Math.max(0,Math.min(1,(p-.36)/.18))));
-      el.style.setProperty("--fabric-tone",String(Math.sin(Math.PI*p)*.72));
-      frame=requestAnimationFrame(update);
+    const track=rail.current;
+    if(!track || cartOpen)return;
+    const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timer:number;
+    let visible=false;
+
+    function schedule(){
+      window.clearTimeout(timer);
+      if(visible && !document.hidden && !motion.matches){
+        timer=window.setTimeout(()=>setActive((active+1)%slides.length),slideDuration);
+      }
+    }
+
+    const observer=new IntersectionObserver(([entry])=>{
+      visible=entry.isIntersecting;
+      schedule();
+    });
+    observer.observe(track);
+    motion.addEventListener("change",schedule);
+    document.addEventListener("visibilitychange",schedule);
+    return ()=>{
+      window.clearTimeout(timer);
+      observer.disconnect();
+      motion.removeEventListener("change",schedule);
+      document.removeEventListener("visibilitychange",schedule);
     };
-    frame=requestAnimationFrame(update);
-    return()=>cancelAnimationFrame(frame);
-  },[]);
-  return <main>
-    <SiteHeader onCart={()=>setCartOpen(true)}/>
-    <section id="top" className={animationSource ? "sequence video-sequence" : "sequence"} ref={sequence}>
-      <div className="stage">
-        <div className="hero-copy">
-          <div className="intro">
-            <p className="collection-label">The 2/1 Collection</p>
-            <h1>The art of<br/>getting <i>dressed.</i></h1>
-            <p>Thoughtful details. Effortless elegance.</p>
-            <Link className="button" href="/shop">SHOP NOW</Link>
+  },[active,cartOpen]);
+
+  return (
+    <section className="campaign-hero" aria-labelledby="campaign-title" aria-roledescription="carousel">
+      <div
+        className="campaign-slides"
+        ref={rail}
+        onTouchStart={({touches})=>{
+          const touch=touches[0];
+          touchStart.current=touches.length===1?{x:touch.clientX,y:touch.clientY}:null;
+        }}
+        onTouchCancel={()=>{touchStart.current=null;}}
+        onTouchEnd={({changedTouches})=>{
+          const start=touchStart.current;
+          touchStart.current=null;
+          if(!start)return;
+          const dx=changedTouches[0].clientX-start.x;
+          const dy=changedTouches[0].clientY-start.y;
+          if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)){
+            setActive(index=>(index+(dx<0?1:-1)+slides.length)%slides.length);
+          }
+        }}
+      >
+        {slides.map((slide,index)=>(
+          <div key={slide.src} className="campaign-slide" aria-hidden={index!==active}>
+            <Image src={slide.src} alt={slide.alt} fill sizes="(max-aspect-ratio:4/5) 80svh, 100vw"
+              quality={90} preload={index===0} />
           </div>
-          <div className="product-reveal">
-            <p className="collection-label">The 2/1 Collection</p>
-            <h2>Meet Dantil.</h2>
-            <p>The Dantil Scarf <span className="divider">·</span> ₦5,000</p>
-            <button className="button" type="button" onClick={()=>setSelectedProduct(products[0])}>VIEW DANTIL SCARF</button>
-          </div>
-        </div>
-        <div className="visual">
-          <div className="cloth">{animationSource && frameCount ? <ScarfFrames source={animationSource} frameCount={frameCount} progress={progress}/> : animationSource ? <ScarfVideo source={animationSource} progress={progress}/> : <Scarf progress={progress}/>}</div>
-          <span className="scroll-note">Scroll to wrap · Reverse to unwrap</span>
-          <div className="progress" aria-hidden="true"><div/></div>
-        </div>
+        ))}
+      </div>
+      <div className="campaign-caption">
+        <h1 id="campaign-title">The art of getting dressed.</h1>
+        <Link className="button" href="/shop">SHOP NOW</Link>
+      </div>
+      <div className="campaign-switcher" role="group" aria-label="Campaign photographs">
+        {slides.map((slide,index)=>(
+          <button key={slide.src} type="button" aria-label={`Show ${slide.label}`}
+            aria-pressed={active===index} onClick={()=>setActive(index)} />
+        ))}
       </div>
     </section>
-    <CollectionCarousel onProduct={setSelectedProduct} modalOpen={Boolean(selectedProduct)||cartOpen}/>
+  );
+}
+
+export default function Home(){
+  const router=useRouter();
+  const [cartOpen,setCartOpen]=useState(false);
+  return <main>
+    <SiteHeader onCart={()=>setCartOpen(true)}/>
+    <CampaignHero cartOpen={cartOpen}/>
+    <CollectionCarousel onProduct={product=>router.push(productUrl(product.id))} modalOpen={cartOpen}/>
     <section id="about" className="about-fursah">
       <h2>About Fursah</h2>
       <div>
@@ -69,7 +108,6 @@ export default function Home({ animationSource, frameCount }: { animationSource?
       </div>
     </section>
     <SiteFooter/>
-    {selectedProduct&&<ProductView key={selectedProduct.id} product={selectedProduct} onClose={()=>setSelectedProduct(null)} onAdded={()=>{setSelectedProduct(null);setCartOpen(true);}}/>}
     {cartOpen&&<CartDrawer onClose={()=>setCartOpen(false)}/>}
   </main>;
 }

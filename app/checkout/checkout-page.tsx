@@ -8,7 +8,7 @@ import type { CartItem } from "../cart";
 import { formatPrice, productUrl } from "../products";
 import { CartDrawer, ProductPhoto } from "../shop";
 import { SiteFooter, SiteHeader } from "../site-header";
-import { checkoutPolicies } from "./policies";
+import { Policies } from "./policy-list";
 
 const states = [
   "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue",
@@ -40,12 +40,11 @@ function OrderSummary({ cart, onEdit }: { cart: CartItem[]; onEdit: () => void }
       </div>
       <ul className="checkout-items">
         {rows.map(({ item, product }) => {
-          const photo = product.colours.find(option => option.name === item.colour)?.image ?? product.image;
           const measurements = Object.entries(item.measurements ?? {}).filter(([, value]) => value);
           return (
             <li className="checkout-item" key={itemKey(item)}>
               <Link className="checkout-thumbnail" href={productUrl(product.id)} target="_blank" rel="noreferrer" aria-label={`View ${product.name}`}>
-                <ProductPhoto product={product} photo={photo} sizes="84px" />
+                <ProductPhoto product={product} colour={item.colour} sizes="84px" />
                 <span className="checkout-quantity">{item.quantity}</span>
               </Link>
               <div>
@@ -59,29 +58,18 @@ function OrderSummary({ cart, onEdit }: { cart: CartItem[]; onEdit: () => void }
         })}
       </ul>
       <dl className="checkout-totals">
-        <div><dt>Subtotal</dt><dd>{formatPrice(subtotal)}</dd></div>
-        <div><dt>Delivery</dt><dd>To be confirmed</dd></div>
-        <div className="checkout-total"><dt>Estimated total <small>NGN</small></dt><dd>{formatPrice(subtotal)}</dd></div>
+        <div className="checkout-total"><dt>Subtotal <small>NGN</small></dt><dd>{formatPrice(subtotal)}</dd></div>
       </dl>
-      <p className="checkout-muted">The final total will include the delivery fee once it is confirmed.</p>
+      <p className="checkout-muted">Subtotal excludes delivery.</p>
       <div className="checkout-delivery-note">
         <h3>Preparation & delivery</h3>
-        <p>Standard preparation takes 8–12 working days. Dispatch follows within 1–2 working days. Delivery time depends on your destination.</p>
+        <p>Standard preparation takes 5–7 working days. Dispatch follows within 1–2 working days. Delivery time depends on your destination.</p>
       </div>
     </aside>
   );
 }
 
-function Policies() {
-  return <div className="checkout-policies">
-    {checkoutPolicies.map(policy => <details key={policy.title}>
-      <summary>{policy.title}</summary>
-      <div className="checkout-policy-text">
-        {policy.text.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-      </div>
-    </details>)}
-  </div>;
-}
+
 
 export default function CheckoutPage() {
   const cart = useCart();
@@ -180,7 +168,7 @@ export default function CheckoutPage() {
                       <label className={method === "transfer" ? "selected" : ""}><input type="radio" name="payment" value="transfer" checked={method === "transfer"} onChange={() => setMethod("transfer")} /><span>Bank transfer</span></label>
                     </fieldset>
                     <button className="button checkout-primary" disabled type="button" aria-describedby="payment-status">Proceed to payment</button>
-                    <p className="checkout-muted checkout-payment-status" id="payment-status">Payment and delivery pricing are pending integration.</p>
+                    <p className="checkout-muted checkout-payment-status" id="payment-status">Online payments are coming soon.</p>
                   </section>
                   <section className="checkout-form-section">
                     <div className="checkout-section-heading">
@@ -196,7 +184,7 @@ export default function CheckoutPage() {
                   </section>
                   <section className="checkout-form-section">
                     <h2>Before you pay</h2>
-                    <p className="checkout-muted">Please review your items, colours, sizes, quantities and measurements, as well as the delivery fee and the policies below. An order is confirmed only after successful payment.</p>
+                    <p className="checkout-muted">Please review your items, colours, sizes, quantities and measurements, and read the policies below. An order is confirmed only after successful payment.</p>
                     <Policies />
                   </section>
                 </div>

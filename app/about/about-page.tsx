@@ -11,7 +11,7 @@ export default function AboutPage() {
 
   return (
     <main className="shop-page">
-      <SiteHeader aboutPage onCart={() => setCartOpen(true)} />
+      <SiteHeader onCart={() => setCartOpen(true)} />
       <section className="about-page-content" aria-labelledby="about-title">
         <div className="about-page-copy">
           <h1 id="about-title">About Fursah<span>.</span></h1>

@@ -15,28 +15,39 @@ export type Product = {
 };
 
 export const collectionName="The 2/1 Collection";
-const standardSizes=["6","8","10","12","14","16"];
+export const sizeGuide = [
+  {size:"6", bust:34, waist:26, hips:37},
+  {size:"8", bust:36, waist:30, hips:39},
+  {size:"10", bust:38, waist:32, hips:42},
+  {size:"12", bust:40, waist:34, hips:44},
+  {size:"14", bust:42, waist:36, hips:46},
+  {size:"16", bust:44, waist:38, hips:48},
+  {size:"18", bust:46, waist:40, hips:50},
+  {size:"20", bust:48, waist:42, hips:52},
+  {size:"24", bust:50, waist:44, hips:56},
+];
+const standardSizes=sizeGuide.map(row=>row.size);
 
 export const products:Product[]=[
   {
-    id:"dantil-scarf",name:"Dantil Scarf",price:5000,category:"Scarves",collection:collectionName,image:"scarf-duo.jpg",
+    id:"dantil-scarf",name:"Dantil Scarf",price:5000,category:"Scarves",image:"scarf-duo.jpg",
     gallery:["scarf-duo.jpg","scarf.jpg","scarf-detail.jpg"],
     description:"A flowing scarf finished with a floral lace border. The distinctive detailing brings an elegant touch to everyday styling.",
-    colours:[{name:"Crimson",hex:"#a41e32",image:"scarf.jpg"},{name:"Orange",hex:"#dd792d"}],
+    colours:[{name:"Crimson",hex:"#a41e32",image:"scarf.jpg"},{name:"Orange",hex:"#dd792d",image:"scarf-duo.jpg"},{name:"Blue",hex:"#264d9b"}],
     sizes:[],measurements:[],
   },
   {
     id:"allure-top",name:"Allure Top",price:14000,category:"Tops",collection:collectionName,image:"top.jpg",
-    gallery:["top.jpg","top-detail.jpg","top-red.jpg","top-orange.jpg"],
+    gallery:["top.jpg","top-orange.jpg","top-red.jpg","top-detail.jpg"],
     description:"A long-sleeved top with an elegant draped neckline and gathered detailing.",
-    colours:[{name:"Chocolate",hex:"#3b2119",image:"top.jpg"},{name:"Red",hex:"#a41e32",image:"top-red.jpg"},{name:"Coral",hex:"#e9774b",image:"top-orange.jpg"}],
+    colours:[{name:"Brown",hex:"#482818",image:"top.jpg"},{name:"Peach",hex:"#f79d79",image:"top-orange.jpg"},{name:"Wine",hex:"#84142d",image:"top-red.jpg"}],
     sizes:standardSizes,measurements:["Bust","Waist","Top length","Sleeve length"],
   },
   {
     id:"zebra-print-abaya",name:"Zebra Print Abaya",price:25000,category:"Abayas",collection:collectionName,image:"abaya.jpg",
     gallery:["abaya.jpg","abaya-full.jpg","abaya-detail.jpg"],
     description:"A flowing full-length abaya with a striking zebra print and a coordinated head covering.",
-    colours:[{name:"Black & ivory",hex:"#3b312a",image:"abaya.jpg"}],
+    colours:[{name:"Black & white",hex:"linear-gradient(90deg,#090909 50%,#fff 50%)",image:"abaya.jpg"}],
     sizes:standardSizes,measurements:["Bust","Waist","Hips","Full length","Sleeve length"],
   },
   {
@@ -73,7 +84,7 @@ export const products:Product[]=[
   },
 ];
 
-export const featuredProducts=products.filter(product=>product.collection===collectionName);
+export const featuredProducts=products.filter(product=>product.image && product.category!=="Scarves");
 export const shopCategories=["Shop all","Collections","Scarves","Abayas","Tops","Accessories","Dresses"] as const;
 export type ShopCategory=typeof shopCategories[number];
 export const shopSortOptions=[
@@ -83,8 +94,23 @@ export const shopSortOptions=[
   {value:"price-high",label:"Sort by price: High to low"},
 ] as const;
 export type ShopSort=typeof shopSortOptions[number]["value"];
-export function getShopProducts(category:ShopCategory,sort:ShopSort){
-  const result=products.filter(product=>category==="Shop all"||(category==="Collections"?Boolean(product.collection):product.category===category));
+function searchText(text:string){
+  return text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+}
+
+export function getShopProducts(category:ShopCategory,sort:ShopSort,query=""){
+  const terms=searchText(query).split(" ").filter(Boolean);
+  const result=products.filter(product=>{
+    if(category==="Collections" && !product.collection)return false;
+    if(category!=="Shop all" && category!=="Collections" && product.category!==category)return false;
+    if(!query.trim())return product.id!=="dantil-scarf" || category==="Scarves";
+
+    const description=searchText([
+      product.name, product.category, product.collection, product.description,
+      ...product.colours.map(colour=>colour.name),
+    ].join(" "));
+    return terms.length>0 && terms.every(term=>description.includes(term));
+  });
   if(sort==="price-low")return result.sort((a,b)=>a.price-b.price);
   if(sort==="price-high")return result.sort((a,b)=>b.price-a.price);
   if(sort==="latest"){

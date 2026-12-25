@@ -18,13 +18,24 @@ let current=EMPTY;
 let serialized="";
 const listeners=new Set<()=>void>();
 
+// Keep existing carts aligned with the corrected campaign colour names.
+const previousColours:Record<string,Record<string,string>>={
+  "allure-top":{Chocolate:"Brown",Red:"Wine",Coral:"Peach"},
+  "zebra-print-abaya":{"Black & ivory":"Black & white"},
+};
+
+function currentColour(item:CartItem){
+  const colour=previousColours[item.productId]?.[item.colour];
+  return typeof colour==="string"?{...item,colour}:item;
+}
+
 function snapshot(){
   if(typeof window==="undefined")return EMPTY;
   try{
     const stored=localStorage.getItem(KEY)||"[]";
     if(stored!==serialized){
       const raw:unknown=JSON.parse(stored);
-      current=Array.isArray(raw)?raw.filter((item):item is CartItem=>Boolean(item&&typeof item==="object"&&products.some(product=>product.id===item.productId)&&typeof item.colour==="string"&&typeof item.size==="string"&&Number.isInteger(item.quantity)&&item.quantity>0)):EMPTY;
+      current=Array.isArray(raw)?raw.filter((item):item is CartItem=>Boolean(item&&typeof item==="object"&&products.some(product=>product.id===item.productId)&&typeof item.colour==="string"&&typeof item.size==="string"&&Number.isInteger(item.quantity)&&item.quantity>0)).map(currentColour):EMPTY;
       serialized=stored;
     }
   }catch{
