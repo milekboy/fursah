@@ -30,7 +30,7 @@ const standardSizes=sizeGuide.map(row=>row.size);
 
 export const products:Product[]=[
   {
-    id:"dantil-scarf",name:"Dantil Scarf",price:5000,category:"Scarves",image:"scarf-duo.jpg",
+    id:"dantil-scarf",name:"Dantil Scarf",price:5000,category:"Scarves",collection:collectionName,image:"scarf-duo.jpg",
     gallery:["scarf-duo.jpg","scarf.jpg","scarf-detail.jpg"],
     description:"A flowing scarf finished with a floral lace border. The distinctive detailing brings an elegant touch to everyday styling.",
     colours:[{name:"Crimson",hex:"#a41e32",image:"scarf.jpg"},{name:"Orange",hex:"#dd792d",image:"scarf-duo.jpg"},{name:"Blue",hex:"#264d9b"}],
@@ -103,7 +103,7 @@ export function getShopProducts(category:ShopCategory,sort:ShopSort,query=""){
   const result=products.filter(product=>{
     if(category==="Collections" && !product.collection)return false;
     if(category!=="Shop all" && category!=="Collections" && product.category!==category)return false;
-    if(!query.trim())return product.id!=="dantil-scarf" || category==="Scarves";
+    if(!query.trim())return category!=="Shop all" || product.id!=="dantil-scarf";
 
     const description=searchText([
       product.name, product.category, product.collection, product.description,

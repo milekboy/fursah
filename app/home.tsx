@@ -2,11 +2,9 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { CartDrawer, CollectionCarousel } from "./shop";
-import { productUrl } from "./products";
-import { useRouter } from "next/navigation";
+import { CartDrawer } from "./shop";
 import Link from "next/link";
-import { SiteHeader, SiteFooter } from "./site-header";
+import { SiteHeader } from "./site-header";
 
 const slides = [
   {src:"/campaign/scarf-back.jpg", alt:"Back view of a red scarf with a lace border", label:"Red scarf"},
@@ -93,21 +91,10 @@ function CampaignHero({cartOpen}:{cartOpen:boolean}){
 }
 
 export default function Home(){
-  const router=useRouter();
   const [cartOpen,setCartOpen]=useState(false);
   return <main>
     <SiteHeader onCart={()=>setCartOpen(true)}/>
     <CampaignHero cartOpen={cartOpen}/>
-    <CollectionCarousel onProduct={product=>router.push(productUrl(product.id))} modalOpen={cartOpen}/>
-    <section id="about" className="about-fursah">
-      <h2>About Fursah</h2>
-      <div>
-        <p>Fursah is a fashion brand rooted in the art of getting dressed and the little details that make it special.</p>
-        <p>More than just what you wear, Fursah is about the pleasure of finding something that feels like you.</p>
-        <Link className="button button-secondary" href="/about">Read our story</Link>
-      </div>
-    </section>
-    <SiteFooter/>
     {cartOpen&&<CartDrawer onClose={()=>setCartOpen(false)}/>}
   </main>;
 }
